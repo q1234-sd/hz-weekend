@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>周末去哪玩 · 杭州及周边智能游玩规划师</title>
+<meta name="description" content="周末或有空时不知道去哪玩、没时间做攻略？选择时间、预算、同行人与偏好，AI 智能推荐杭州及周边目的地并生成专属行程攻略。">
+<style>
+:root{
+  --bg:#F2F7F4; --bg2:#E4F0EA; --primary:#1F9D7A; --primary-d:#177A5F;
+  --accent:#FF8A5B; --accent-d:#E86F42; --ink:#1F2D2A; --muted:#7A8B84;
+  --line:#D8E7DF; --card:#FFFFFF; --shadow:0 8px 30px rgba(31,157,122,.10);
+  --soft:#EAF6F0; --rain:#5B8FF9;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:"PingFang SC","Microsoft YaHei","Hiragino Sans GB",sans-serif;
+  background:linear-gradient(160deg,var(--bg) 0%,var(--bg2) 100%);
+  color:var(--ink);min-height:100vh;line-height:1.6;
+}
+.app{max-width:720px;margin:0 auto;padding:22px 18px 44px}
+header{text-align:center;margin-bottom:16px}
+.badge{display:inline-block;font-size:12px;color:var(--primary);background:var(--soft);
+  padding:4px 14px;border-radius:20px;font-weight:600;letter-spacing:.5px;margin-bottom:10px}
+h1{font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1.25}
+h1 .spark{color:var(--primary)}
+.sub{color:var(--muted);font-size:13px;margin-top:8px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);
+  padding:18px;margin-bottom:14px;border:1px solid rgba(255,255,255,.7)}
+.card h2{font-size:15px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.card h2 .dot{width:7px;height:7px;background:var(--primary);border-radius:50%}
+.row-label{font-size:12px;color:var(--muted);margin:12px 0 8px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#FBFFFC;color:var(--muted);
+  padding:7px 14px;border-radius:16px;font-size:13px;cursor:pointer;transition:.18s;user-select:none}
+.chip:hover{border-color:var(--primary);color:var(--primary)}
+.chip.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600;
+  box-shadow:0 4px 12px rgba(31,157,122,.26)}
+.chip.mini{padding:5px 11px;font-size:12px}
+.btn-row{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.btn-main{flex:1;min-width:180px;background:linear-gradient(135deg,var(--primary),var(--primary-d));
+  color:#fff;border:none;padding:14px 20px;font-size:16px;font-weight:700;border-radius:14px;
+  cursor:pointer;box-shadow:0 8px 20px rgba(31,157,122,.3);transition:.15s}
+.btn-main:hover{transform:translateY(-2px);box-shadow:0 11px 24px rgba(31,157,122,.38)}
+.btn-main:active{transform:translateY(0)}
+.btn-ghost{flex:1;min-width:140px;background:#fff;color:var(--accent-d);border:1.5px solid var(--accent);
+  padding:14px 20px;font-size:15px;font-weight:700;border-radius:14px;cursor:pointer;transition:.15s}
+.btn-ghost:hover{background:#FFF3ED}
+.tip-line{font-size:12px;color:var(--muted);margin-top:10px;text-align:center}
+
+/* 今日灵感 */
+.inspire{background:linear-gradient(135deg,#1F9D7A,#2BB894);color:#fff;border-radius:18px;
+  padding:15px 18px;display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.inspire .ico{font-size:36px;line-height:1}
+.inspire .txt{flex:1;min-width:0}
+.inspire .t1{font-size:11px;opacity:.85;letter-spacing:.5px}
+.inspire .t2{font-size:18px;font-weight:800;margin:2px 0}
+.inspire .t3{font-size:12px;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inspire button{border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.16);
+  color:#fff;border-radius:12px;padding:8px 12px;font-size:12px;cursor:pointer;white-space:nowrap;font-weight:600}
+
+/* 结果 */
+.result{margin-top:4px;display:none}
+.result.show{display:block;animation:fade .4s ease}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.result-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.result-head h2{margin:0}
+.link-btn{font-size:12px;color:var(--primary);cursor:pointer;border:none;background:none;font-weight:600}
+.link-btn:hover{text-decoration:underline}
+.cand-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.cand{background:#FBFFFC;border:1.5px solid var(--line);border-radius:16px;padding:14px;
+  cursor:pointer;transition:.18s;position:relative}
+.cand:hover{border-color:var(--primary);transform:translateY(-2px)}
+.cand.active{border-color:var(--primary);background:var(--soft);box-shadow:0 4px 14px rgba(31,157,122,.16)}
+.cand .rank{position:absolute;top:10px;right:10px;font-size:11px;color:var(--primary);
+  background:#fff;border:1px solid var(--line);border-radius:10px;padding:2px 7px;font-weight:700}
+.cand .emoji{font-size:26px;line-height:1.1}
+.cand .name{font-size:15px;font-weight:800;margin:5px 0 3px}
+.cand .tags{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.cand .tag{font-size:10px;color:var(--primary-d);background:#fff;border:1px solid var(--line);
+  border-radius:8px;padding:2px 6px}
+.cand .meta{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;margin-top:8px}
+.cand .score{font-size:11px;color:var(--accent-d);font-weight:700;margin-top:4px}
+
+/* 行程详情 */
+.plan{margin-top:14px;background:linear-gradient(160deg,#FFFFFF,#F6FBF8);
+  border:2px solid var(--primary);border-radius:18px;padding:18px;display:none}
+.plan.show{display:block;animation:fade .4s ease}
+.plan-title{display:flex;align-items:center;gap:10px;border-bottom:1px dashed var(--line);padding-bottom:12px;margin-bottom:12px}
+.plan-title .big{font-size:34px;line-height:1}
+.plan-title h3{font-size:21px;font-weight:800}
+.plan-title .sub2{font-size:12px;color:var(--muted)}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.badges span{font-size:11px;background:var(--soft);color:var(--primary-d);border-radius:10px;padding:3px 9px;font-weight:600}
+.desc{font-size:13px;color:#4A5B55;margin-bottom:12px}
+.timeline{position:relative;padding-left:22px;margin:14px 0}
+.timeline:before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl-item{position:relative;margin-bottom:12px}
+.tl-item:before{content:"";position:absolute;left:-20px;top:7px;width:10px;height:10px;
+  border-radius:50%;background:var(--primary);border:2px solid #fff;box-shadow:0 0 0 2px var(--primary)}
+.tl-time{font-size:11px;color:var(--primary);font-weight:700}
+.tl-name{font-size:14px;font-weight:700}
+.tl-desc{font-size:12px;color:var(--muted)}
+.budget{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+.budget div{flex:1;min-width:90px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px;text-align:center}
+.budget b{display:block;font-size:16px;color:var(--primary)}
+.budget span{font-size:11px;color:var(--muted)}
+.notice{font-size:12px;background:#FFF8EE;color:#9A6A2E;border-radius:12px;padding:9px 12px;margin-top:10px;line-height:1.7}
+.notice b{color:var(--accent-d)}
+.plan-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.act{border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 13px;
+  border-radius:12px;font-size:12px;cursor:pointer;transition:.15s;font-weight:600}
+.act:hover{border-color:var(--primary);color:var(--primary)}
+.act.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.act.primary:hover{background:var(--primary-d);color:#fff}
+
+/* 收藏 & 历史 */
+.mini-row{display:flex;gap:10px;flex-wrap:wrap}
+.favs{display:flex;flex-wrap:wrap;gap:6px}
+.fav{font-size:12px;background:var(--soft);color:var(--primary-d);border-radius:12px;padding:5px 10px;cursor:pointer}
+.fav:hover{background:#D8EFE3}
+.empty{font-size:12px;color:var(--muted);padding:4px 0}
+.clear{font-size:12px;color:var(--muted);cursor:pointer;border:none;background:none}
+
+/* 路程时间 */
+.travel{font-size:11px;color:var(--primary);background:var(--soft);border-radius:8px;padding:2px 7px;font-weight:600}
+
+/* 足迹地图 */
+.map-wrap{position:relative;width:100%;aspect-ratio:16/10;background:linear-gradient(160deg,#F4FAF7,#E9F4EE);
+  border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:4px}
+.map-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(31,157,122,.06) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(31,157,122,.06) 1px,transparent 1px);background-size:32px 32px}
+.map-title{position:absolute;top:8px;left:10px;font-size:10px;color:var(--muted);background:rgba(255,255,255,.85);
+  padding:2px 8px;border-radius:8px;z-index:2}
+.map-legend{position:absolute;bottom:8px;right:10px;font-size:10px;color:var(--muted);background:rgba(255,255,255,.85);
+  padding:3px 8px;border-radius:8px;z-index:2}
+.map-dot{position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:10px;cursor:pointer;transition:.18s;z-index:3}
+.map-dot.gone{background:linear-gradient(135deg,var(--primary),var(--primary-d));color:#fff;
+  box-shadow:0 0 0 3px rgba(31,157,122,.25),0 3px 10px rgba(31,157,122,.5);animation:glow 2s ease-in-out infinite}
+.map-dot.todo{background:#DCE8E2;color:#A8B8B0;border:1px dashed #B9D0C5}
+.map-dot.gone:hover{transform:translate(-50%,-50%) scale(1.25)}
+@keyframes glow{0%,100%{box-shadow:0 0 0 3px rgba(31,157,122,.25),0 3px 10px rgba(31,157,122,.45)}
+  50%{box-shadow:0 0 0 5px rgba(31,157,122,.14),0 3px 14px rgba(31,157,122,.6)}}
+.map-count{font-size:12px;color:var(--muted);margin:8px 0 2px}
+.map-progress{height:6px;background:#E6EFEA;border-radius:6px;overflow:hidden;margin-top:6px}
+.map-progress i{display:block;height:100%;background:linear-gradient(90deg,var(--primary),#39C097);border-radius:6px;transition:width .4s}
+
+/* 相册弹窗 */
+.modal{position:fixed;inset:0;background:rgba(20,35,30,.6);display:none;align-items:center;justify-content:center;
+  z-index:200;padding:16px}
+.modal.show{display:flex;animation:fade .25s ease}
+.modal-box{background:#fff;border-radius:20px;width:100%;max-width:560px;max-height:86vh;overflow-y:auto;padding:18px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.modal-head h3{font-size:17px;font-weight:800}
+.modal-close{border:none;background:var(--soft);color:var(--primary-d);width:30px;height:30px;border-radius:50%;
+  font-size:18px;cursor:pointer;line-height:1}
+.album-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.album-item{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--soft)}
+.album-item img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.album-del{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.55);color:#fff;border:none;
+  border-radius:50%;width:22px;height:22px;font-size:13px;cursor:pointer;line-height:1}
+.album-add{aspect-ratio:1;border:2px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;cursor:pointer;color:var(--muted);font-size:12px;gap:4px;background:#FBFFFC}
+.album-add:hover{border-color:var(--primary);color:var(--primary)}
+.album-add .plus{font-size:26px;line-height:1}
+.album-empty{text-align:center;color:var(--muted);font-size:13px;padding:24px 0}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:300}
+.lightbox.show{display:flex}
+.lightbox img{max-width:92vw;max-height:88vh;border-radius:8px}
+
+/* 两日行程 */
+.day-sep{font-family:"黑体";font-size:13px;font-weight:700;color:#fff;background:var(--primary);
+  border-radius:10px;padding:5px 12px;display:inline-block;margin:6px 0 10px}
+.timeline .tl-item.stay:before{background:var(--accent)}
+
+footer{text-align:center;color:var(--muted);font-size:11px;margin-top:22px;line-height:1.8}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--ink);color:#fff;padding:11px 22px;border-radius:22px;font-size:13px;
+  opacity:0;transition:.3s;z-index:99;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+@media(max-width:420px){h1{font-size:26px}.app{padding:16px 14px 36px}.card{padding:15px}
+  .btn-main,.btn-ghost{font-size:14px;padding:13px 10px;white-space:nowrap;min-width:0}
+  .btn-row{gap:8px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="badge">🤖 AI 行程规划 · 杭州及周边</div>
+    <h1>周末<span class="spark">去哪玩</span></h1>
+    <p class="sub">没时间做攻略？选几个标签，30 秒生成专属游玩计划</p>
+  </header>
+
+  <!-- 今日灵感 -->
+  <div class="inspire">
+    <div class="ico" id="inspireIco">🌿</div>
+    <div class="txt">
+      <div class="t1">✨ 今日灵感 · 每天一个好去处</div>
+      <div class="t2" id="inspireName">加载中…</div>
+      <div class="t3" id="inspireDesc">正在为你挑选今日目的地</div>
+    </div>
+    <button onclick="useInspire()">就用它</button>
+  </div>
+
+  <!-- 需求选择 -->
+  <div class="card">
+    <h2><span class="dot"></span>第一步 · 说说你的想法</h2>
+
+    <div class="row-label">⏰ 有多少时间？</div>
+    <div class="chips" id="g-time"></div>
+
+    <div class="row-label">💰 人均预算？</div>
+    <div class="chips" id="g-budget"></div>
+
+    <div class="row-label">👥 和谁一起去？</div>
+    <div class="chips" id="g-who"></div>
+
+    <div class="row-label">🎯 喜欢什么类型？（可多选）</div>
+    <div class="chips" id="g-taste"></div>
+
+    <div class="row-label">🌤️ 今天天气如何？</div>
+    <div class="chips" id="g-weather"></div>
+
+    <div class="btn-row">
+      <button class="btn-main" onclick="generate()">✨ 生成我的周末攻略</button>
+      <button class="btn-ghost" onclick="blindBox()">🎲 帮我随便选</button>
+    </div>
+    <div class="tip-line">不确定的选项可留空，AI 会自动补全推荐</div>
+  </div>
+
+  <!-- 结果 -->
+  <div class="result" id="result">
+    <div class="result-head">
+      <h2><span class="dot" style="display:inline-block;width:7px;height:7px;background:var(--primary);border-radius:50%;margin-right:7px"></span>为你推荐</h2>
+      <button class="link-btn" onclick="generate()">🔄 换一批推荐</button>
+    </div>
+    <div class="cand-grid" id="cands"></div>
+
+    <div class="plan" id="plan">
+      <div class="plan-title">
+        <div class="big" id="p-emoji">🌿</div>
+        <div>
+          <h3 id="p-name">目的地</h3>
+          <div class="sub2" id="p-area">区域 · 类型</div>
+        </div>
+      </div>
+      <div class="badges" id="p-tags"></div>
+      <div class="desc" id="p-desc"></div>
+      <div class="timeline" id="p-timeline"></div>
+      <div class="budget" id="p-budget"></div>
+      <div class="notice" id="p-notice"></div>
+      <div class="plan-acts">
+        <button class="act primary" onclick="copyPlan()">📋 复制完整攻略</button>
+        <button class="act" onclick="toggleFav()">⭐ 收藏</button>
+        <button class="act" onclick="markGone()">✅ 去过了</button>
+        <button class="act" onclick="openMap()">🗺️ 查看地图</button>
+        <button class="act" onclick="openAlbum()">📷 旅行相册</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 足迹地图 -->
+  <div class="card" style="margin-top:14px">
+    <h2><span class="dot"></span>我的足迹地图</h2>
+    <div class="map-count" id="mapCount">已点亮 0 / 34 个目的地</div>
+    <div class="map-progress"><i id="mapBar" style="width:0%"></i></div>
+    <div class="map-wrap" id="mapWrap">
+      <div class="map-grid"></div>
+      <div class="map-title">杭州及周边 · 目的地分布示意</div>
+      <div class="map-legend">🟢 去过　⚪ 未去　点击可查看相册</div>
+    </div>
+    <div class="tip-line">点击点亮的目的地可查看/上传旅行照片</div>
+  </div>
+
+  <!-- 收藏夹 -->
+  <div class="card" style="margin-top:14px">
+    <h2 style="justify-content:space-between"><span style="display:flex;align-items:center;gap:7px"><span class="dot"></span>我的收藏</span><button class="clear" onclick="clearFavs()">清空</button></h2>
+    <div class="favs" id="favs"><div class="empty">还没有收藏，去生成攻略试试吧～</div></div>
+  </div>
+
+  <footer>
+    <div>🎯 智能推荐算法：偏好匹配 × 同行适配 × 预算过滤 × 天气调节 × 去过降权</div>
+    <div>所有数据仅保存在本机浏览器 · 作品地址：GitHub Pages</div>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<!-- 相册弹窗 -->
+<div class="modal" id="albumModal" onclick="if(event.target===this)closeAlbum()">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="albumTitle">旅行相册</h3><button class="modal-close" onclick="closeAlbum()">×</button></div>
+    <div id="albumBody"></div>
+    <input type="file" id="albumInput" accept="image/*" multiple style="display:none" onchange="onAlbumUpload(event)">
+  </div>
+</div>
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('show')"><img id="lightboxImg" alt="照片"></div>
+
+<script>
+/* ============ 景点知识库（杭州及周边 32 处） ============ */
+const SPOTS = [
+  {id:'xihu',name:'西湖·苏堤白堤',emoji:'🌊',area:'西湖区',dist:'市区',time:'半日',cost:0,who:['all','couple','friend','elder'],taste:['nature','photo','humanity'],weather:['sunny','cloudy'],hours:'2-4小时',best:'四季皆宜',addr:'杭州市西湖区西湖风景区',
+   desc:'杭州的城市名片。沿苏堤漫步、断桥远眺，湖光山色一步一景，免费 yet 满分。',
+   highlights:['苏堤春晓骑行','断桥残雪打卡','游船登三潭印月'],combo:['雷峰塔','中国茶叶博物馆'],tip:'清晨 7 点前人最少；环湖骑行建议 1.5 小时'},
+  {id:'lingyin',name:'灵隐寺·飞来峰',emoji:'⛩️',area:'西湖区',dist:'市区',time:'半日',cost:45,who:['all','couple','elder','family'],taste:['humanity','photo'],weather:['sunny','cloudy','rain'],hours:'2-3小时',best:'春秋',addr:'杭州市西湖区灵隐路法云弄1号',
+   desc:'千年古刹与魏晋石窟造像，香火鼎盛。飞来峰石刻值得细细品味。',
+   highlights:['飞来峰石刻','大雄宝殿祈福','寺院素斋'],combo:['龙井村','九溪烟树'],tip:'需购飞来峰门票入寺另付香花券；早到避开人流'},
+  {id:'xixi',name:'西溪国家湿地公园',emoji:'🛶',area:'西湖区',dist:'市区',time:'一日',cost:80,who:['family','couple','friend','elder'],taste:['nature','photo','family'],weather:['sunny','cloudy'],hours:'3-4小时',best:'春夏',addr:'杭州市西湖区天目山路518号',
+   desc:'城市中的天然湿地，摇橹船穿行芦苇荡，野趣与诗意并存。',
+   highlights:['摇橹船穿行','湿地科普','柿子节（秋）'],combo:['中国茶叶博物馆','西湖'],tip:'摇橹船另收费；园区很大建议预留半天'},
+  {id:'songcheng',name:'宋城·千古情',emoji:'🎭',area:'西湖区',dist:'市区',time:'一日',cost:300,who:['family','couple','friend'],taste:['show','family','night'],weather:['sunny','cloudy','rain'],hours:'4-6小时',best:'四季',addr:'杭州市西湖区之江路148号',
+   desc:'大型宋文化主题公园，《千古情》演出震撼，适合全家一日沉浸式游玩。',
+   highlights:['千古情演出','宋代街市','抛绣球互动'],combo:['九溪烟树','湘湖'],tip:'演出票需提前预约场次；节假日人非常多'},
+  {id:'hefang',name:'河坊街·南宋御街',emoji:'🏮',area:'上城区',dist:'市区',time:'半日',cost:0,who:['all','friend','couple','elder'],taste:['food','humanity','night'],weather:['sunny','cloudy','rain'],hours:'1.5-2小时',best:'四季',addr:'杭州市上城区河坊街',
+   desc:'南宋皇城脚下的老街，小吃、非遗、老字号云集，越夜越热闹。',
+   highlights:['定胜糕、葱包桧','胡庆余堂','夜间灯笼'],combo:['西湖','中国丝绸博物馆'],tip:'小吃价格偏 tourist 区，可少量尝鲜'},
+  {id:'canal',name:'京杭大运河·小河直街',emoji:'🌉',area:'拱墅区',dist:'市区',time:'半日',cost:0,who:['all','couple','friend','elder'],taste:['humanity','food','night','photo'],weather:['sunny','cloudy','rain'],hours:'2小时',best:'四季',addr:'杭州市拱墅区小河路',
+   desc:'运河边老街区与博物馆群，傍晚散步、夜游灯光，烟火气十足。',
+   highlights:['拱宸桥','小河直街咖啡','运河夜游'],combo:['中国刀剪剑博物馆','桥西历史街区'],tip:'可乘水上巴士 2 元体验运河航线'},
+  {id:'liangzhu',name:'良渚古城遗址公园',emoji:'🏛️',area:'余杭区',dist:'市区',time:'一日',cost:60,who:['family','all','elder'],taste:['humanity','photo','family'],weather:['sunny','cloudy'],hours:'3小时',best:'春秋',addr:'杭州市余杭区良渚街道凤都路',
+   desc:'五千年中华文明的实证地，广袤遗址与博物院，适合亲子研学。',
+   highlights:['莫角山宫殿区','反山王陵','良渚博物院'],combo:['良渚博物院','径山寺'],tip:'园区大建议乘观光车；博物院需另行预约'},
+  {id:'longjing',name:'龙井村·茶博馆',emoji:'🍵',area:'西湖区',dist:'市区',time:'半日',cost:0,who:['all','couple','elder','friend'],taste:['nature','food','humanity','photo'],weather:['sunny','cloudy'],hours:'2-3小时',best:'春季',addr:'杭州市西湖区龙井路1号',
+   desc:'狮峰龙井原产地，茶园层层叠叠。春天采茶季尤其值得一去。',
+   highlights:['茶园漫步','品明前龙井','中国茶叶博物馆'],combo:['九溪烟树','灵隐寺'],tip:'买茶谨防高价，可先试喝；清明前后最佳'},
+  {id:'jiuxi',name:'九溪烟树',emoji:'🌲',area:'西湖区',dist:'市区',time:'半日',cost:0,who:['friend','couple','family'],taste:['nature','sport','photo'],weather:['sunny','cloudy'],hours:'2小时',best:'夏秋',addr:'杭州市西湖区九溪路',
+   desc:'九溪十八涧，溪水穿林、茶园夹道，杭州最经典的徒步路线之一。',
+   highlights:['溪边徒步','九溪烟树打卡','龙井村串联'],combo:['龙井村','灵隐寺'],tip:'穿防滑鞋；雨后水量大景色更佳但注意安全'},
+  {id:'xianghu',name:'湘湖',emoji:'🌅',area:'萧山区',dist:'市区',time:'半日',cost:0,who:['family','couple','friend','elder'],taste:['nature','photo','family'],weather:['sunny','cloudy'],hours:'2小时',best:'四季',addr:'杭州市萧山区湘湖路',
+   desc:'西湖的"姐妹湖"，人少景美，草坪露营与环湖骑行都很舒服。',
+   highlights:['环湖骑行','草坪野餐','跨湖桥遗址博物馆'],combo:['杭州乐园','宋城'],tip:'越王城山可俯瞰湘湖全景'},
+  {id:'leifeng',name:'雷峰塔',emoji:'🗼',area:'西湖区',dist:'市区',time:'半日',cost:40,who:['all','couple','elder'],taste:['humanity','photo'],weather:['sunny','cloudy'],hours:'1小时',best:'四季',addr:'杭州市西湖区净慈路',
+   desc:'西湖十景之一，登塔俯瞰整个西湖，白娘子传说加持。',
+   highlights:['塔顶俯瞰西湖','夕照山','白蛇传说'],combo:['西湖','河坊街'],tip:'电梯+扶梯设计，老人小孩也能轻松登塔'},
+  {id:'zoo',name:'杭州动物园',emoji:'🐼',area:'西湖区',dist:'市区',time:'半日',cost:20,who:['family'],taste:['family','nature'],weather:['sunny','cloudy'],hours:'2小时',best:'四季',addr:'杭州市西湖区虎跑路40号',
+   desc:'性价比超高的亲子去处，有大熊猫、长颈鹿，还可顺路虎跑泉。',
+   highlights:['大熊猫馆','小动物互动','虎跑泉'],combo:['虎跑公园','西湖'],tip:'周末 9 点前到，动物更活跃'},
+  {id:'botanic',name:'杭州植物园',emoji:'🌵',area:'西湖区',dist:'市区',time:'半日',cost:10,who:['family','couple','elder'],taste:['nature','photo','family'],weather:['sunny','cloudy'],hours:'2小时',best:'春秋',addr:'杭州市西湖区桃源岭1号',
+   desc:'玉泉、山水园、百草园，城市里的绿野仙踪，适合慢悠悠散步。',
+   highlights:['玉泉鱼跃','山水园','桂花季'],combo:['灵隐寺','西湖'],tip:'10 月桂花季香气扑鼻'},
+  {id:'museum',name:'浙江省博物馆',emoji:'🏺',area:'西湖区',dist:'市区',time:'半日',cost:0,who:['all','family','elder'],taste:['humanity','family'],weather:['rain','cloudy','sunny'],hours:'2小时',best:'四季',addr:'杭州市西湖区孤山路25号（之江馆：之江文化中心）',
+   desc:'免费宝藏博物馆，河姆渡文化、越窑青瓷、富春山居图，雨天首选。',
+   highlights:['富春山居图','河姆渡文物','之江新馆'],combo:['西湖','中国丝绸博物馆'],tip:'需提前公众号预约；之江馆地铁 6 号线直达'},
+  {id:'silk',name:'中国丝绸博物馆',emoji:'🧵',area:'上城区',dist:'市区',time:'半日',cost:0,who:['all','couple','elder'],taste:['humanity','photo'],weather:['rain','cloudy','sunny'],hours:'1.5小时',best:'四季',addr:'杭州市上城区玉皇山73号',
+   desc:'全球最大丝绸专题博物馆，建筑本身就像一件丝绸艺术品。',
+   highlights:[' silk 文物','时装展厅','网红旋转楼梯'],combo:['河坊街','西湖'],tip:'免费开放，拍照出片率极高'},
+  {id:'tianmuli',name:'天目里',emoji:'☕',area:'西湖区',dist:'市区',time:'半日',cost:0,who:['friend','couple'],taste:['photo','food','humanity'],weather:['rain','cloudy'],hours:'1-2小时',best:'四季',addr:'杭州市西湖区天目山路398号',
+   desc:'网红文艺综合体，清水混凝土建筑、茑屋书店、精品咖啡，拍照遛弯两相宜。',
+   highlights:['茑屋书店','建筑摄影','咖啡市集'],combo:['西溪湿地','西湖'],tip:'周末市集氛围好；地下停车场方便'},
+  {id:'hubin',name:'湖滨步行街·音乐喷泉',emoji:'🌃',area:'上城区',dist:'市区',time:'半日',cost:0,who:['all','couple','friend','elder'],taste:['night','food','photo'],weather:['cloudy','sunny','rain'],hours:'1-2小时',best:'四季',addr:'杭州市上城区湖滨路',
+   desc:'西湖东岸的繁华商圈，夜晚音乐喷泉与湖景灯光秀是压轴好戏。',
+   highlights:['音乐喷泉','湖景夜景','商圈美食'],combo:['西湖','河坊街'],tip:'喷泉场次随季节调整，出行前查官方公告'},
+  {id:'manjuelong',name:'满觉陇·桂花谷',emoji:'🌼',area:'西湖区',dist:'市区',time:'半日',cost:0,who:['couple','friend','elder'],taste:['nature','photo','food'],weather:['sunny','cloudy'],hours:'1.5小时',best:'秋季',addr:'杭州市西湖区满觉陇路',
+   desc:'杭州桂花最盛之处，秋季整条山谷香甜扑鼻，还有网红汤屋。',
+   highlights:['桂花雨','网红汤屋','桂花糖藕'],combo:['九溪烟树','龙井村'],tip:'9 月底至 10 月中旬为最佳赏桂期'},
+  {id:'yanggongdi',name:'杨公堤·郭庄',emoji:'🏞️',area:'西湖区',dist:'市区',time:'半日',cost:10,who:['couple','elder','friend'],taste:['nature','photo','humanity'],weather:['sunny','cloudy'],hours:'2小时',best:'春秋',addr:'杭州市西湖区杨公堤',
+   desc:'西湖最安静的一条堤，串联郭庄园林、曲院风荷，本地人才知道的宝藏。',
+   highlights:['郭庄园林','曲院风荷','杨堤漫步'],combo:['西湖','灵隐寺'],tip:'郭庄门票 10 元，江南园林精华'},
+  {id:'qiandao',name:'千岛湖',emoji:'🏝️',area:'淳安县',dist:'周边',time:'两日',cost:180,who:['family','couple','friend','elder'],taste:['nature','photo','food'],weather:['sunny','cloudy'],hours:'1-2天',best:'春秋',addr:'杭州市淳安县千岛湖镇',
+   desc:'"天下第一秀水"，1078 座岛屿星罗棋布。中心湖区游船 + 环湖骑行是经典玩法。',
+   highlights:['中心湖区游船','环湖绿道骑行','鱼头宴'],combo:['天屿山观景台','啤酒小镇'],tip:'高铁到千岛湖站约 1 小时；游船票提前网购'},
+  {id:'wuzhen',name:'乌镇',emoji:'🏘️',area:'嘉兴桐乡',dist:'周边',time:'一日',cost:150,who:['couple','family','friend','elder'],taste:['humanity','photo','night'],weather:['sunny','cloudy','rain'],hours:'1天',best:'春秋',addr:'嘉兴市桐乡市乌镇',
+   desc:'中国最经典的江南水乡，西栅夜景堪称一绝，枕河人家与石桥流水。',
+   highlights:['西栅夜游','摇橹船','木心美术馆'],combo:['西塘古镇','南浔古镇'],tip:'建议下午进西栅看夜景；东栅白天更有生活气'},
+  {id:'xiting',name:'西塘古镇',emoji:'🏮',area:'嘉兴嘉善',dist:'周边',time:'一日',cost:100,who:['couple','friend','family'],taste:['humanity','photo','night','food'],weather:['sunny','cloudy'],hours:'1天',best:'春秋',addr:'嘉兴市嘉善县西塘镇',
+   desc:'"生活着的千年古镇"，烟雨长廊与脚下流水，夜晚红灯笼倒影极美。',
+   highlights:['烟雨长廊','送子来凤桥','古镇夜景'],combo:['乌镇','南浔古镇'],tip:'傍晚前后进入可同时看到白天与夜景'},
+  {id:'moganshan',name:'莫干山',emoji:'🎋',area:'湖州德清',dist:'周边',time:'两日',cost:150,who:['couple','friend','family'],taste:['nature','photo','sport'],weather:['sunny','cloudy'],hours:'1-2天',best:'夏秋',addr:'湖州市德清县莫干山',
+   desc:'民国别墅群与万亩竹海，杭城近郊避暑度假首选，民宿体验极佳。',
+   highlights:['竹海徒步','民国别墅','山顶日出'],combo:['庾村广场','下渚湖湿地'],tip:'自驾约 1.5 小时；旺季民宿需提前预订'},
+  {id:'fuchun',name:'富春江·桐庐',emoji:'⛰️',area:'桐庐县',dist:'周边',time:'一日',cost:60,who:['all','couple','elder'],taste:['nature','photo','humanity'],weather:['sunny','cloudy'],hours:'1天',best:'春秋',addr:'杭州市桐庐县富春江镇',
+   desc:'《富春山居图》原型地，一江春水两岸青山，严子陵钓台怀古。',
+   highlights:['严子陵钓台','富春江游船','芦茨溪'],combo:['垂云通天河','桐庐县城'],tip:'高铁到桐庐站约 40 分钟'},
+  {id:'tianmushan',name:'临安天目山',emoji:'🌲',area:'临安区',dist:'周边',time:'一日',cost:120,who:['friend','family','sport'],taste:['nature','sport','photo'],weather:['sunny','cloudy'],hours:'1天',best:'夏秋',addr:'杭州市临安区天目山镇',
+   desc:'"大树华盖闻九州"，古树参天的天然氧吧，夏日避暑胜地。',
+   highlights:['大树王','禅源寺','登山徒步'],combo:['太湖源','指南村'],tip:'山上温差大，带件外套；注意防蚊'},
+  {id:'damingshan',name:'临安大明山',emoji:'🏔️',area:'临安区',dist:'周边',time:'一日',cost:110,who:['friend','family','sport'],taste:['nature','sport','photo'],weather:['sunny','cloudy'],hours:'1天',best:'秋冬',addr:'杭州市临安区清凉峰镇',
+   desc:'浙西小黄山，奇峰怪石与云海，冬季还有滑雪场。',
+   highlights:['悬空栈道','云海日出','冬季滑雪'],combo:['天目山','湍口温泉'],tip:'登山需 4-5 小时，量力而行'},
+  {id:'tangqi',name:'塘栖古镇',emoji:'🍇',area:'临平区',dist:'周边',time:'半日',cost:0,who:['family','elder','couple'],taste:['humanity','food','photo'],weather:['sunny','cloudy','rain'],hours:'2小时',best:'夏季',addr:'杭州市临平区塘栖镇',
+   desc:'京杭运河南端名镇，广济桥头吃枇杷、品糕点，慢节奏半日游。',
+   highlights:['广济桥','塘栖枇杷','法根糕点'],combo:['超山风景区','运河'],tip:'5-6 月枇杷季最热闹'},
+  {id:'jingshan',name:'径山寺·径山茶',emoji:'🍃',area:'余杭区',dist:'周边',time:'半日',cost:20,who:['couple','elder','friend'],taste:['humanity','nature','food'],weather:['sunny','cloudy','rain'],hours:'2-3小时',best:'春秋',addr:'杭州市余杭区径山镇',
+   desc:'禅茶一味，日本茶道之源。山间古寺清幽，可体验径山茶宴。',
+   highlights:['径山寺祈福','茶文化体验','山间素斋'],combo:['良渚古城','山沟沟'],tip:'寺院在山上，需盘山或乘接驳车'},
+  {id:'anji',name:'安吉竹海',emoji:'🎍',area:'湖州安吉',dist:'周边',time:'一日',cost:100,who:['family','friend','couple'],taste:['nature','photo','family'],weather:['sunny','cloudy'],hours:'1天',best:'春夏',addr:'湖州市安吉县递铺镇',
+   desc:'中国竹乡，万亩竹海随风起伏，《卧虎藏龙》取景地。',
+   highlights:['中国大竹海','竹林徒步','竹笋美食'],combo:['Hello Kitty乐园','中南百草原'],tip:'自驾约 1.5 小时；竹海内 Road train 可选'},
+  {id:'shaoxing',name:'绍兴·鲁迅故里',emoji:'📖',area:'绍兴市',dist:'周边',time:'一日',cost:0,who:['all','family','friend'],taste:['humanity','food','photo'],weather:['sunny','cloudy','rain'],hours:'1天',best:'四季',addr:'绍兴市越城区鲁迅中路',
+   desc:'从杭州东站高铁 20 分钟直达。鲁迅故里、沈园、仓桥直街，一日读懂江南古城。',
+   highlights:['鲁迅故里','沈园','黄酒奶茶'],combo:['仓桥直街','东湖'],tip:'高铁往返方便，适合说走就走的一日游'},
+  {id:'nanxun',name:'南浔古镇',emoji:'🏡',area:'湖州南浔',dist:'周边',time:'一日',cost:100,who:['couple','elder','family'],taste:['humanity','photo','night'],weather:['sunny','cloudy'],hours:'1天',best:'春秋',addr:'湖州市南浔区南浔镇',
+   desc:'中西合璧的江南巨富之镇，小莲庄、藏书楼，比乌镇更安静从容。',
+   highlights:['小莲庄','嘉业堂藏书楼','百间楼夜景'],combo:['乌镇','西塘古镇'],tip:'古镇较大，可乘摇橹船代步'},
+  {id:'tonglu',name:'垂云通天河',emoji:'💧',area:'桐庐县',dist:'周边',time:'一日',cost:100,who:['family','friend'],taste:['nature','family','photo'],weather:['rain','cloudy','sunny'],hours:'2-3小时',best:'四季',addr:'杭州市桐庐县瑶琳镇',
+   desc:'地下暗河溶洞奇观，乘船穿行钟乳石间，雨天也能玩得尽兴。',
+   highlights:['暗河游船','溶洞奇观','地心探险'],combo:['富春江','瑶琳仙境'],tip:'洞内湿滑温度低，注意保暖防滑'},
+  {id:'xinanjing',name:'建德新安江',emoji:'🌫️',area:'建德市',dist:'周边',time:'一日',cost:60,who:['family','elder','couple'],taste:['nature','photo','food'],weather:['sunny','cloudy'],hours:'1天',best:'夏季',addr:'杭州市建德市新安江街道',
+   desc:'"水至清、风至凉、雾至奇"，夏日 17℃ 的新安江是天然空调。',
+   highlights:['新安江大坝','江雾奇观','严州古城'],combo:['梅城古镇','千岛湖'],tip:'夏季夜晚江边最凉快，可看"白雾穿城"'},
+  {id:'happyvalley',name:'杭州乐园',emoji:'🎢',area:'萧山区',dist:'市区',time:'一日',cost:190,who:['family','friend'],taste:['family','sport','show'],weather:['sunny','cloudy'],hours:'1天',best:'四季',addr:'杭州市萧山区风情大道2555号',
+   desc:'大型主题乐园，过山车、旋转木马与演艺，亲子与年轻人的欢乐场。',
+   highlights:['刺激游乐设施','主题演艺','亲子项目'],combo:['湘湖','烂苹果乐园'],tip:'节假日排队长，建议工作日前往'}
+];
+
+/* 目的地元信息：t=从市中心(武林广场)出发的大致车程(分钟)，x/y=抽象方位示意坐标(非真实地图) */
+const META={
+  xihu:{t:15,x:44,y:52}, lingyin:{t:30,x:33,y:56}, xixi:{t:30,x:31,y:44},
+  songcheng:{t:35,x:37,y:66}, hefang:{t:15,x:52,y:60}, canal:{t:20,x:53,y:36},
+  liangzhu:{t:45,x:36,y:20}, longjing:{t:35,x:27,y:58}, jiuxi:{t:35,x:30,y:64},
+  xianghu:{t:40,x:60,y:76}, leifeng:{t:20,x:49,y:62}, zoo:{t:30,x:38,y:52},
+  botanic:{t:30,x:36,y:48}, museum:{t:25,x:40,y:50}, silk:{t:25,x:48,y:66},
+  tianmuli:{t:30,x:32,y:40}, hubin:{t:10,x:51,y:55}, manjuelong:{t:35,x:32,y:62},
+  yanggongdi:{t:25,x:41,y:56}, qiandao:{t:150,x:10,y:84}, wuzhen:{t:80,x:74,y:16},
+  xiting:{t:90,x:83,y:22}, moganshan:{t:90,x:47,y:10}, fuchun:{t:75,x:20,y:72},
+  tianmushan:{t:90,x:17,y:26}, damingshan:{t:100,x:12,y:20}, tangqi:{t:50,x:72,y:32},
+  jingshan:{t:60,x:27,y:28}, anji:{t:100,x:35,y:8}, shaoxing:{t:60,x:80,y:64},
+  nanxun:{t:90,x:65,y:12}, tonglu:{t:80,x:22,y:68}, xinanjing:{t:110,x:12,y:74},
+  happyvalley:{t:45,x:62,y:72}
+};
+function travelText(m){
+  const t=(META[m.id]||{t:30}).t;
+  return t<60?'约'+t+'分钟':'约'+(t/60).toFixed(1).replace(/\.0$/,'')+'小时';
+}
+
+/* ============ 选项配置 ============ */
+const GROUPS = {
+  time:[{v:'',t:'不限'},{v:'半日',t:'半天'},{v:'一日',t:'一日游'},{v:'两日',t:'周末两日'}],
+  budget:[{v:'',t:'不限'},{v:0,t:'免费'},{v:50,t:'50元内'},{v:150,t:'150元内'},{v:999,t:'不限花费'}],
+  who:[{v:'',t:'不限'},{v:'solo',t:'一个人'},{v:'couple',t:'情侣/伴侣'},{v:'family',t:'亲子家庭'},{v:'friend',t:'朋友'},{v:'elder',t:'带长辈'}],
+  taste:[{v:'nature',t:'自然风光'},{v:'humanity',t:'人文古迹'},{v:'food',t:'美食'},{v:'photo',t:'拍照打卡'},{v:'family',t:'亲子'},{v:'sport',t:'户外运动'},{v:'night',t:'夜景'},{v:'show',t:'演出'}],
+  weather:[{v:'',t:'不确定'},{v:'sunny',t:'晴天'},{v:'cloudy',t:'多云'},{v:'rain',t:'下雨'}]
+};
+const state={time:'',budget:'',who:'',taste:[],weather:'',cands:[],current:null};
+const LS={favs:'hz_favs',gone:'hz_gone',album:'hz_album'};
+const getLS=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}};
+const setLS=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+
+/* ============ 初始化选项 ============ */
+function initChips(){
+  Object.keys(GROUPS).forEach(g=>{
+    const box=document.getElementById('g-'+g);
+    GROUPS[g].forEach(o=>{
+      const d=document.createElement('div');
+      d.className='chip'+(g==='taste'?'':'');
+      d.textContent=o.t;d.dataset.v=JSON.stringify(o.v);d.dataset.g=g;
+      d.onclick=()=>{
+        if(g==='taste'){
+          const idx=state.taste.indexOf(o.v);
+          if(idx>=0){state.taste.splice(idx,1);d.classList.remove('on')}
+          else{state.taste.push(o.v);d.classList.add('on')}
+        }else{
+          state[g]=o.v;
+          box.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+          d.classList.add('on');
+        }
+      };
+      box.appendChild(d);
+    });
+  });
+}
+
+/* ============ 智能推荐算法 ============ */
+function scoreSpot(s){
+  let score=50;
+  const reasons=[];
+  // 时间匹配
+  if(state.time==='半日'){ if(s.time==='半日'){score+=12;reasons.push('时间刚好')} else if(s.time==='两日'){score-=25} }
+  else if(state.time==='一日'){ if(s.time==='一日'){score+=12;reasons.push('一日游合适')} else if(s.time==='半日'){score+=3} else {score-=10} }
+  else if(state.time==='两日'){ if(s.time==='两日'){score+=14;reasons.push('适合周末')} else if(s.time==='一日'){score+=6} else {score-=12} }
+  // 同行人匹配
+  if(state.who){
+    if(s.who.includes('all')||s.who.includes(state.who)){score+=12;reasons.push('适合同行')}
+    else{score-=18}
+  }
+  // 偏好匹配
+  if(state.taste.length){
+    let hit=0;
+    state.taste.forEach(t=>{if(s.taste.includes(t))hit++});
+    if(hit){score+=Math.min(hit*12,30);reasons.push('偏好匹配 '+hit+' 项')}
+    else{score-=15}
+  }
+  // 预算匹配
+  if(state.budget!==''){
+    if(s.cost<=state.budget){score+=12;reasons.push('预算内')}
+    else{score-=Math.min(60,(s.cost-state.budget)/4)}
+  }
+  // 天气适配
+  if(state.weather){
+    if(s.weather.includes(state.weather)){score+=8;reasons.push('天气适宜')}
+    else if(state.weather==='rain'&&s.weather.includes('rain')){score+=8}
+    else{score-=8}
+  }
+  // 去过降权
+  if(getLS(LS.gone).includes(s.id))score-=35;
+  // 随机扰动
+  score+=Math.random()*8-4;
+  return {score:Math.max(1,Math.round(score)),reasons};
+}
+
+function generate(){
+  let pool=SPOTS.slice();
+  // 预算硬过滤（免费需求）
+  if(state.budget===0)pool=pool.filter(s=>s.cost===0);
+  if(!pool.length)pool=SPOTS.slice();
+  const ranked=pool.map(s=>({s,...scoreSpot(s)})).sort((a,b)=>b.score-a.score);
+  state.cands=ranked.slice(0,3);
+  renderCands();
+  document.getElementById('result').classList.add('show');
+  document.getElementById('plan').classList.remove('show');
+  state.current=null;
+  document.getElementById('result').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function renderCands(){
+  const box=document.getElementById('cands');
+  box.innerHTML=state.cands.map((c,i)=>{
+    const s=c.s;
+    return `<div class="cand ${state.current===s.id?'active':''}" onclick="selectSpot('${s.id}')">
+      <div class="rank">TOP ${i+1}</div>
+      <div class="emoji">${s.emoji}</div>
+      <div class="name">${s.name}</div>
+      <div class="tags">${s.taste.slice(0,2).map(t=>`<span class="tag">${tasteName(t)}</span>`).join('')}</div>
+      <div class="meta"><span>${s.dist} · ${s.hours}</span><span>${s.cost===0?'免费':'¥'+s.cost+'/人'}</span></div>
+      <div class="meta" style="margin-top:4px"><span class="travel">🚗 车程${travelText(s)}</span></div>
+      <div class="score">契合度 ${c.score} · ${c.reasons.slice(0,2).join(' / ')||'综合推荐'}</div>
+    </div>`;
+  }).join('');
+}
+function tasteName(t){return {nature:'自然',humanity:'人文',food:'美食',photo:'拍照',family:'亲子',sport:'运动',night:'夜景',show:'演出'}[t]||t}
+function whoName(w){return {solo:'独行',couple:'情侣',family:'亲子',friend:'朋友',elder:'长辈',all:'大众'}[w]||w}
+
+function selectSpot(id){
+  const s=SPOTS.find(x=>x.id===id);if(!s)return;
+  state.current=id;renderCands();
+  const plan=document.getElementById('plan');
+  document.getElementById('p-emoji').textContent=s.emoji;
+  document.getElementById('p-name').textContent=s.name;
+  document.getElementById('p-area').textContent=s.area+' · '+s.dist+' · 建议'+s.hours+' · 🚗 距市中心车程'+travelText(s);
+  document.getElementById('p-tags').innerHTML=`<span>⏰ ${s.best}</span>`+s.taste.slice(0,3).map(t=>`<span>${tasteName(t)}</span>`).join('')+`<span>👥 ${s.who.slice(0,2).map(whoName).join('/')}适宜</span>`;
+  document.getElementById('p-desc').textContent=s.desc;
+  document.getElementById('p-timeline').innerHTML=buildTimeline(s);
+  document.getElementById('p-budget').innerHTML=`
+    <div><b>${s.cost===0?'免费':'¥'+s.cost}</b><span>人均门票</span></div>
+    <div><b>¥${s.cost===0?'30-60':s.cost+40}</b><span>餐饮估算</span></div>
+    <div><b>¥${s.cost===0?'0-30':s.cost===999?'按需':'20-50'}</b><span>市内交通</span></div>`;
+  document.getElementById('p-notice').innerHTML=`<b>💡 实用贴士：</b>${s.tip}<br><b>📍 地址：</b>${s.addr}<br><b>🔗 顺路搭配：</b>${s.combo.map(x=>{const sp=SPOTS.find(y=>y.id===x);return sp?sp.name:x}).join(' / ')}`;
+  document.querySelector('#plan .act:nth-child(2)').textContent=getLS(LS.favs).includes(id)?'★ 已收藏':'⭐ 收藏';
+  plan.classList.add('show');
+  setTimeout(()=>plan.scrollIntoView({behavior:'smooth',block:'nearest'}),80);
+}
+
+function spotName(id){const sp=SPOTS.find(y=>y.id===id);return sp?sp.name:id}
+function itemHTML(x,stay){
+  return `<div class="tl-item ${stay?'stay':''}"><div class="tl-time">${x.time}</div><div class="tl-name">${x.name}</div><div class="tl-desc">${x.desc}</div></div>`;
+}
+function buildTimeline(s){
+  const half=[
+    {time:'09:00',name:'出发 · 抵达'+s.name,desc:'🚗 车程'+travelText(s)+'，建议轻装出行'},
+    {time:'09:30 — 11:30',name:'核心游玩：'+s.highlights[0],desc:s.highlights.slice(1).join(' · ')},
+    {time:'12:00',name:'午餐 / 下午茶',desc:'就近品尝当地特色，补充体力'},
+    {time:'13:30 — 15:30',name:'慢游与拍照',desc:'沿推荐路线自由探索，记录美好瞬间'},
+    {time:'16:00',name:'返程',desc:'顺路可逛：'+s.combo.map(spotName).join(' / ')}
+  ];
+  const full=[
+    {time:'08:30',name:'出发前往'+s.name,desc:'🚗 车程'+travelText(s)+'，建议早出发避开人流'},
+    {time:'09:30 — 12:00',name:'上午：'+s.highlights[0],desc:s.highlights[1]||'沉浸式体验核心景观'},
+    {time:'12:00 — 13:30',name:'午餐时间',desc:'推荐周边特色餐厅，人均 40-80 元'},
+    {time:'13:30 — 16:30',name:'下午：'+(s.highlights[2]||'自由探索'),desc:'慢慢逛，注意留体力'},
+    {time:'17:00 — 19:00',name:'傍晚 / 夜游',desc:s.weather.includes('night')?'夜景是重头戏，别急着走':'顺路打卡 '+s.combo.map(spotName).join(' / ')},
+    {time:'19:30',name:'返程',desc:'满载而归，注意安全'}
+  ];
+  // 周末两日：生成 Day1 + Day2 双日路线
+  if(state.time==='两日'){
+    // 搭配可能是景点 id 或自由文本名称，统一转成可显示名称与描述
+    const comboInfo=key=>{
+      if(!key)return null;
+      const sp=SPOTS.find(y=>y.id===key);
+      return sp?{name:sp.name,desc:sp.desc,travel:('🚗 车程约 '+(META[sp.id]?.t||20)+' 分钟；')}:{name:key,desc:'顺路搭配推荐，可按兴趣自由安排',travel:''};
+    };
+    const c1=comboInfo(s.combo[0]),c2=comboInfo(s.combo[1]);
+    const days=[];
+    days.push(`<div class="day-sep">📅 Day 1 · ${s.name} 深度游</div>`);
+    [
+      {time:'08:30',name:'出发前往'+s.name,desc:'🚗 车程'+travelText(s)+'，周末建议 8 点前出发'},
+      {time:'09:30 — 12:00',name:'上午核心：'+s.highlights[0],desc:s.highlights.slice(1,3).join(' · ')},
+      {time:'12:00 — 13:30',name:'午餐',desc:'景区周边特色餐厅，人均 40-80 元'},
+      {time:'13:30 — 16:30',name:'下午慢游',desc:'沿推荐路线深度体验，预留拍照与休息时间'},
+      {time:'17:00 — 19:00',name:'傍晚',desc:s.weather.includes('night')?'夜景是重头戏，别急着走':'日落时分光线最佳，适合拍照'},
+      {time:'19:30',name:'入住 / 晚餐',desc:state.budget===0?'返程或选择经济型住宿':'建议住'+s.area+'附近，方便次日行程',stay:true}
+    ].forEach(x=>days.push(itemHTML(x,x.stay)));
+    days.push(`<div class="day-sep" style="margin-top:16px">📅 Day 2 · ${c1?c1.name:'周边延伸'} + 返程</div>`);
+    [
+      {time:'08:30',name:'早餐 · 退房',desc:'品尝当地早餐，整理行李'},
+      {time:'09:30 — 12:00',name:c1?('上午：'+c1.name):('上午：'+s.name+' 补游'),desc:c1?(c1.travel+c1.desc.slice(0,30)+'…'):'补齐昨天未打卡的亮点'},
+      {time:'12:00 — 13:30',name:'午餐',desc:'当地特色小吃，人均 30-60 元'},
+      {time:'13:30 — 16:00',name:c2?('下午：'+c2.name):'下午：自由活动',desc:c2?c2.desc.slice(0,34)+'…':'逛逛周边街区，购买伴手礼'},
+      {time:'16:30',name:'返程',desc:'🚗 预留返程车程'+travelText(s)+'，避开晚高峰'}
+    ].forEach(x=>days.push(itemHTML(x)));
+    return days.join('');
+  }
+  const arr=state.time==='一日'||s.time==='一日'?full:half;
+  return arr.map(x=>itemHTML(x)).join('');
+}
+
+/* ============ 交互动作 ============ */
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200)}
+
+function copyPlan(){
+  if(!state.current)return;
+  const s=SPOTS.find(x=>x.id===state.current);
+  const title=state.time==='两日'?`【${s.name} · 周末两日游攻略】`:`【${s.name} · 一日攻略】`;
+  const txt=`${title}\n📍 地址：${s.addr}\n⏰ 建议时长：${s.hours} · 最佳季节：${s.best}\n🚗 距市中心车程：${travelText(s)}\n💰 人均门票：${s.cost===0?'免费':'¥'+s.cost}\n\n✨ 亮点：${s.highlights.join('、')}\n\n📅 行程安排：\n${document.getElementById('p-timeline').innerText}\n\n💡 ${s.tip}\n🔗 顺路搭配：${s.combo.map(spotName).join(' / ')}\n\n—— 由「周末去哪玩」AI 规划师生成`;
+  navigator.clipboard.writeText(txt).then(()=>toast('✅ 攻略已复制，快分享给同伴吧')).catch(()=>toast('复制失败，请手动选择文本'));
+}
+function toggleFav(){
+  if(!state.current)return;
+  const favs=getLS(LS.favs);const i=favs.indexOf(state.current);
+  if(i>=0){favs.splice(i,1);toast('已取消收藏')}else{favs.push(state.current);toast('⭐ 已加入收藏夹')}
+  setLS(LS.favs,favs);renderFavs();
+  document.querySelector('#plan .act:nth-child(2)').textContent=i>=0?'⭐ 收藏':'★ 已收藏';
+}
+function markGone(){
+  if(!state.current)return;
+  const g=getLS(LS.gone);if(!g.includes(state.current)){g.push(state.current);setLS(LS.gone,g)}
+  renderMap();
+  toast('✅ 足迹地图已点亮！下次推荐会降低该地点权重');
+}
+function openMap(){
+  if(!state.current)return;
+  const s=SPOTS.find(x=>x.id===state.current);
+  window.open('https://uri.amap.com/search?keyword='+encodeURIComponent(s.addr),'_blank');
+}
+
+/* ============ 足迹地图 ============ */
+function renderMap(){
+  const gone=getLS(LS.gone),wrap=document.getElementById('mapWrap');
+  wrap.querySelectorAll('.map-dot').forEach(e=>e.remove());
+  SPOTS.forEach(s=>{
+    const m=META[s.id]||{x:50,y:50};
+    const on=gone.includes(s.id);
+    const d=document.createElement('div');
+    d.className='map-dot '+(on?'gone':'todo');
+    d.style.left=m.x+'%';d.style.top=m.y+'%';
+    d.textContent=s.emoji;
+    d.title=s.name+(on?'（已去过，点击查看相册）':'（未去过）');
+    d.onclick=()=>{
+      if(on){state.current=s.id;openAlbum()}
+      else toast('还没去过 '+s.name+'，去生成攻略打个卡吧～');
+    };
+    wrap.appendChild(d);
+  });
+  document.getElementById('mapCount').textContent=`已点亮 ${gone.length} / ${SPOTS.length} 个目的地`;
+  document.getElementById('mapBar').style.width=(gone.length/SPOTS.length*100)+'%';
+}
+
+/* ============ 旅行相册 ============ */
+let albumSpot=null;
+function getAllAlbums(){try{return JSON.parse(localStorage.getItem(LS.album)||'{}')}catch(e){return{}}}
+function openAlbum(){
+  // 从地图点入时 state.current 已设置；否则用当前攻略地点
+  const id=state.current;
+  if(!id){toast('请先选择一个目的地');return}
+  const s=SPOTS.find(x=>x.id===id);if(!s)return;
+  if(!getLS(LS.gone).includes(id)){toast('先把该地点标记为"去过了"才能上传照片哦');return}
+  albumSpot=id;
+  document.getElementById('albumTitle').textContent=s.emoji+' '+s.name+' · 旅行相册';
+  renderAlbum();
+  document.getElementById('albumModal').classList.add('show');
+}
+function closeAlbum(){document.getElementById('albumModal').classList.remove('show');document.getElementById('lightbox').classList.remove('show')}
+function renderAlbum(){
+  const all=getAllAlbums(),photos=all[albumSpot]||[];
+  const body=document.getElementById('albumBody');
+  let html='<div class="album-grid">';
+  photos.forEach((src,i)=>{
+    html+=`<div class="album-item"><img src="${src}" alt="旅行照片${i+1}" onclick="showPhoto(${i})"><button class="album-del" onclick="delPhoto(${i})">×</button></div>`;
+  });
+  html+=`<div class="album-add" onclick="document.getElementById('albumInput').click()"><span class="plus">＋</span><span>上传照片</span><span style="font-size:10px">自动压缩</span></div></div>`;
+  if(!photos.length)html='<div class="album-empty">还没有照片，点击上方上传记录美好瞬间 📷</div>'+html;
+  body.innerHTML=html;
+}
+function onAlbumUpload(e){
+  const files=Array.from(e.target.files||[]);if(!files.length||!albumSpot)return;
+  let done=0;
+  files.forEach(file=>{
+    if(!file.type.startsWith('image/')){done++;return}
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      const img=new Image();
+      img.onload=()=>{
+        // 压缩到最长边 640px，JPEG 0.7，控制 localStorage 体积
+        const scale=Math.min(1,640/Math.max(img.width,img.height));
+        const c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        const data=c.toDataURL('image/jpeg',0.7);
+        const all=getAllAlbums();(all[albumSpot]=all[albumSpot]||[]).push(data);
+        try{localStorage.setItem(LS.album,JSON.stringify(all))}catch(err){toast('存储空间不足，请删除部分照片');return}
+        if(++done===files.length){renderAlbum();toast('📷 照片已保存到本机')}
+      };
+      img.src=ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  e.target.value='';
+}
+function delPhoto(i){
+  const all=getAllAlbums();(all[albumSpot]||[]).splice(i,1);
+  localStorage.setItem(LS.album,JSON.stringify(all));renderAlbum();toast('照片已删除');
+}
+function showPhoto(i){
+  const photos=getAllAlbums()[albumSpot]||[];
+  document.getElementById('lightboxImg').src=photos[i];
+  document.getElementById('lightbox').classList.add('show');
+}
+
+function renderFavs(){
+  const box=document.getElementById('favs');const favs=getLS(LS.favs);
+  if(!favs.length){box.innerHTML='<div class="empty">还没有收藏，去生成攻略试试吧～</div>';return}
+  box.innerHTML=favs.map(id=>{const s=SPOTS.find(x=>x.id===id);return s?`<span class="fav" onclick="selectSpot('${id}')">${s.emoji} ${s.name}</span>`:''}).join('');
+}
+function clearFavs(){setLS(LS.favs,[]);renderFavs();toast('收藏夹已清空')}
+
+function blindBox(){
+  const pool=SPOTS.filter(s=>!getLS(LS.gone).includes(s.id));
+  const s=pool[Math.floor(Math.random()*pool.length)];
+  state.time=s.time;state.who='';state.taste=[s.taste[0]];state.weather='';state.budget='';
+  syncChips();state.cands=[{s,score:100,reasons:['盲盒精选']},...pool.filter(x=>x.id!==s.id).slice(0,2).map(x=>({s:x,score:80,reasons:['备选']}))];
+  renderCands();document.getElementById('result').classList.add('show');
+  document.getElementById('plan').classList.remove('show');state.current=null;
+  toast('🎲 命运之选：'+s.name);
+  document.getElementById('result').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function syncChips(){
+  Object.keys(GROUPS).forEach(g=>{
+    const box=document.getElementById('g-'+g);
+    box.querySelectorAll('.chip').forEach(c=>{
+      const v=JSON.parse(c.dataset.v);
+      const on=g==='taste'?state.taste.includes(v):state[g]===v;
+      c.classList.toggle('on',on);
+    });
+  });
+}
+function useInspire(){
+  const s=daySpot();
+  state.time=s.time;state.taste=[s.taste[0]];state.who='';state.weather='';state.budget='';
+  syncChips();generate();
+}
+function daySpot(){
+  const d=new Date();const n=d.getFullYear()*372+d.getMonth()*31+d.getDate();
+  return SPOTS[n%SPOTS.length];
+}
+function initInspire(){
+  const s=daySpot();
+  document.getElementById('inspireIco').textContent=s.emoji;
+  document.getElementById('inspireName').textContent=s.name;
+  document.getElementById('inspireDesc').textContent=s.area+' · '+s.hours+' · '+(s.cost===0?'免费':'¥'+s.cost+'/人')+' · '+s.desc.slice(0,24)+'…';
+}
+
+initChips();initInspire();renderFavs();renderMap();
+</script>
+</body>
+</html>
